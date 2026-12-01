@@ -56,7 +56,7 @@ for attempt in range(60):
     try:
         initialized = call('GET', 'sys/init')['initialized']
         break
-    except (urllib.error.URLError, TimeoutError):
+    except (urllib.error.URLError, TimeoutError, ConnectionError):
         time.sleep(1)
 else:
     raise SystemExit('Vault did not start within 60 seconds.')
