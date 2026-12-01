@@ -33,6 +33,10 @@ for name, value in {
 def save_env():
     env_path.write_text(''.join(f'{key}={value}\n' for key, value in values.items()))
     env_path.chmod(0o600)
+    if os.environ.get('GITHUB_ACTIONS') == 'true':
+        for value in values.values():
+            if value:
+                print('::add-mask::' + value, flush=True)
 
 save_env()
 subprocess.run(['docker', 'compose', 'up', '-d', 'vault'], check=True)
@@ -103,7 +107,7 @@ for method, path, payload in [('GET', 'secret/data/other', None),
         raise
     raise SystemExit('Vault policy unexpectedly allowed a forbidden operation.')
 print('Vault read succeeded; other-path read and write returned 403. No secret values displayed.')
-subprocess.run(['docker', 'compose', 'up', '--build', '-d', '--wait'], check=True)
+subprocess.run(['docker', 'compose', 'up', '--build', '-d', '--wait', '--wait-timeout', '180'], check=True)
 subprocess.run(['dotnet', 'tool', 'restore'], check=True)
 migration_env = dict(os.environ, ConnectionStrings__DefaultConnection=connection.replace('sqlserver,1433', 'localhost,1433'))
 subprocess.run(['dotnet', 'ef', 'database', 'update', '--project',

@@ -3,23 +3,22 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Shared.Contracts;
 
-// Teaching stand-in only: no files are read, changed or purged.
-var builder = Host.CreateApplicationBuilder(args);
+// Protocol stand-in only; real File Sharing must perform and persist the file deletion.
+var reject = args.Contains("--reject");
+var builder = Host.CreateApplicationBuilder(args.Where(a => a != "--reject").ToArray());
 var connection = builder.Configuration["ConnectionStrings:RabbitMq"]
     ?? throw new InvalidOperationException("Set ConnectionStrings__RabbitMq at runtime.");
 builder.Services.AddMessageClient(connection);
 using var host = builder.Build();
 var client = host.Services.GetRequiredService<IMessageClient>();
-var reject = args.Contains("--reject");
-Console.WriteLine($"FILE SERVICE DEMO ONLY: {(reject ? "reject" : "prepare")} mode; no real files changed.");
-await client.SubscribeAsync<PrepareWorkspaceFileDeletion>("workspace-files-classroom-demo", async command =>
+await client.SubscribeAsync<DeleteWorkspaceFiles>("workspace-files-classroom-demo", async command =>
 {
-    // Same mode always gives the same response. Repeated commands have no side effects.
     if (reject)
-        await client.PublishAsync(new WorkspaceFilesRejected(command.SagaId, command.WorkspaceId,
+        await client.PublishAsync(new WorkspaceFilesDeletionFailed(command.SagaId, command.WorkspaceId,
             "Demonstration: workspace is under retention"));
     else
-        await client.PublishAsync(new WorkspaceFilesPrepared(command.SagaId, command.WorkspaceId));
+        await client.PublishAsync(new WorkspaceFilesDeleted(command.SagaId, command.WorkspaceId));
     Console.WriteLine($"Replied to saga {command.SagaId}");
 });
+Console.WriteLine($"DEMO SUBSCRIBED: {(reject ? "failure" : "success")}; no real files are stored or deleted.");
 await host.RunAsync();

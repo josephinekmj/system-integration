@@ -50,7 +50,9 @@ public class ChannelManagementController : ControllerBase
             return ValidationProblem(ModelState);
         }
 
-        var channel = await _channelService.CreateChannelAsync(request);
+        Channels channel;
+        try { channel = await _channelService.CreateChannelAsync(request); }
+        catch (InvalidOperationException ex) { return Conflict(ex.Message); }
 
         return CreatedAtAction(
             nameof(GetChannelById),

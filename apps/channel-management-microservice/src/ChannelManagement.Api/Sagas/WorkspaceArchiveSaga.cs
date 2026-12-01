@@ -4,15 +4,14 @@ using Shared.Contracts;
 
 namespace ChannelManagement.Api.Sagas;
 
-// Business coordination only. A technical failure propagates for retry; it is not
-// converted into a business rejection. EF saves local state and channel changes together.
+// Once deletion is accepted, channels are never restored.
+// Technical failures propagate for retry; business failures need an explicit retry.
 public class WorkspaceArchiveSaga(ChannelDbContext db)
 {
     public async Task<WorkspaceArchiveState> Start(ArchiveWorkspace command, CancellationToken ct)
     {
         if (command.SagaId == Guid.Empty || command.WorkspaceId == Guid.Empty)
             throw new ArgumentException("SagaId and WorkspaceId are required.");
-
         var existing = await db.WorkspaceArchiveSagas.FindAsync([command.SagaId], ct);
         if (existing is not null)
         {
@@ -20,57 +19,69 @@ public class WorkspaceArchiveSaga(ChannelDbContext db)
                 throw new InvalidOperationException("SagaId belongs to another workspace.");
             return existing;
         }
-
         if (await db.WorkspaceArchiveSagas.AnyAsync(s => s.WorkspaceId == command.WorkspaceId, ct))
-            throw new InvalidOperationException("Workspace already has an archive saga; inspect its status.");
+            throw new InvalidOperationException("Workspace already has a deletion saga.");
 
-        // Only this saga's previously active channels receive its ownership marker.
-        var channels = await db.Channels.Where(c => c.serverId == command.WorkspaceId
-            && c.ArchivedBySagaId == null).ToListAsync(ct);
+        var channels = await db.Channels.Where(c => c.serverId == command.WorkspaceId).ToListAsync(ct);
         foreach (var channel in channels) channel.ArchivedBySagaId = command.SagaId;
-
         var state = new WorkspaceArchiveState
         {
             SagaId = command.SagaId, WorkspaceId = command.WorkspaceId,
             Status = ArchiveStatus.WaitingForFiles, StartedAt = DateTime.UtcNow
         };
         db.WorkspaceArchiveSagas.Add(state);
+        // Hiding channels and recording the pending command happen in one local commit.
         await db.SaveChangesAsync(ct);
         return state;
     }
 
-    public Task Prepared(WorkspaceFilesPrepared message, CancellationToken ct) =>
-        Finish(message.SagaId, message.WorkspaceId, null, ct);
-
-    public Task Rejected(WorkspaceFilesRejected message, CancellationToken ct)
+    public async Task FilesDeleted(WorkspaceFilesDeleted message, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(message.Reason))
-            throw new ArgumentException("A business rejection requires a reason.");
-        return Finish(message.SagaId, message.WorkspaceId, message.Reason, ct);
+        var state = await Get(message.SagaId, message.WorkspaceId, ct);
+        if (state.Status == ArchiveStatus.Completed) return;
+        // A confirmed success can arrive after a failure. Never undo irreversible work.
+        var channels = await db.Channels.IgnoreQueryFilters()
+            .Where(c => c.serverId == state.WorkspaceId).ToListAsync(ct);
+        db.Channels.RemoveRange(channels);
+        state.Status = ArchiveStatus.Completed;
+        state.FailureReason = null;
+        state.FinishedAt = DateTime.UtcNow;
+        state.Version = Guid.NewGuid();
+        await db.SaveChangesAsync(ct);
     }
 
-    private async Task Finish(Guid sagaId, Guid workspaceId, string? reason, CancellationToken ct)
+    public async Task FilesFailed(WorkspaceFilesDeletionFailed message, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(message.Reason))
+            throw new ArgumentException("A failure requires a reason.");
+        var state = await Get(message.SagaId, message.WorkspaceId, ct);
+        if (state.Status == ArchiveStatus.Completed) return; // A late failure cannot undo success.
+        if (state.Status == ArchiveStatus.NeedsAttention) return;
+        state.Status = ArchiveStatus.NeedsAttention;
+        state.FailureReason = message.Reason;
+        state.Version = Guid.NewGuid();
+        await db.SaveChangesAsync(ct);
+    }
+
+    public async Task<WorkspaceArchiveState> Retry(RetryWorkspaceDeletion command, CancellationToken ct)
+    {
+        var state = await db.WorkspaceArchiveSagas.FindAsync([command.SagaId], ct)
+            ?? throw new InvalidOperationException("Unknown deletion saga.");
+        if (state.Status != ArchiveStatus.NeedsAttention) return state;
+        state.Status = ArchiveStatus.WaitingForFiles;
+        state.FailureReason = null;
+        state.LastDispatchedAt = null;
+        state.Version = Guid.NewGuid();
+        await db.SaveChangesAsync(ct);
+        return state;
+    }
+
+    private async Task<WorkspaceArchiveState> Get(Guid sagaId, Guid workspaceId, CancellationToken ct)
     {
         var state = await db.WorkspaceArchiveSagas.FindAsync([sagaId], ct)
             ?? throw new InvalidOperationException("Unknown saga; retry after its start is persisted.");
         if (state.WorkspaceId != workspaceId)
             throw new InvalidOperationException("Workspace does not match saga.");
-        var result = reason is null ? ArchiveStatus.Completed : ArchiveStatus.Compensated;
-        if (state.Status != ArchiveStatus.WaitingForFiles)
-        {
-            if (state.Status != result)
-                throw new InvalidOperationException("Conflicting outcome; manual investigation required.");
-            return; // Duplicate delivery: do not repeat compensation.
-        }
-        if (reason is not null)
-        {
-            var channels = await db.Channels.IgnoreQueryFilters().Where(c => c.ArchivedBySagaId == sagaId).ToListAsync(ct);
-            foreach (var channel in channels) channel.ArchivedBySagaId = null;
-        }
-        state.Status = result;
-        state.FailureReason = reason;
-        state.FinishedAt = DateTime.UtcNow;
-        state.Version = Guid.NewGuid();
-        await db.SaveChangesAsync(ct);
+        return state;
     }
 }

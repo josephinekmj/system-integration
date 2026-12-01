@@ -13,15 +13,15 @@ public class WorkspaceArchiveWorker(
 {
     protected override async Task ExecuteAsync(CancellationToken ct)
     {
-        await client.SubscribeAsync<WorkspaceFilesPrepared>("channel-archive-prepared", async message =>
+        await client.SubscribeAsync<WorkspaceFilesDeleted>("channel-workspace-files-deleted", async message =>
         {
             using var scope = scopes.CreateScope();
-            await scope.ServiceProvider.GetRequiredService<WorkspaceArchiveSaga>().Prepared(message, ct);
+            await scope.ServiceProvider.GetRequiredService<WorkspaceArchiveSaga>().FilesDeleted(message, ct);
         }, ct);
-        await client.SubscribeAsync<WorkspaceFilesRejected>("channel-archive-rejected", async message =>
+        await client.SubscribeAsync<WorkspaceFilesDeletionFailed>("channel-workspace-files-failed", async message =>
         {
             using var scope = scopes.CreateScope();
-            await scope.ServiceProvider.GetRequiredService<WorkspaceArchiveSaga>().Rejected(message, ct);
+            await scope.ServiceProvider.GetRequiredService<WorkspaceArchiveSaga>().FilesFailed(message, ct);
         }, ct);
         using var timer = new PeriodicTimer(TimeSpan.FromSeconds(10));
         do
@@ -36,7 +36,7 @@ public class WorkspaceArchiveWorker(
                     (s.LastDispatchedAt == null || s.LastDispatchedAt < threshold)).ToListAsync(ct);
                 foreach (var state in pending)
                 {
-                    await client.PublishAsync(new PrepareWorkspaceFileDeletion(state.SagaId, state.WorkspaceId), ct);
+                    await client.PublishAsync(new DeleteWorkspaceFiles(state.SagaId, state.WorkspaceId), ct);
                     state.LastDispatchedAt = DateTime.UtcNow;
                     state.Version = Guid.NewGuid();
                     await db.SaveChangesAsync(ct);

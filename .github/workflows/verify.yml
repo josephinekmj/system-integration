@@ -1,13 +1,49 @@
 name: Verify coursework
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  dotnet:
+  verify:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
-      - run: dotnet test tests/UnitTests/UnitTests.csproj --configuration Release
-      - run: dotnet build apps/api-gateway/src/api-gateway.csproj --configuration Release
-      - run: dotnet build tests/WorkspaceFiles.Demo/WorkspaceFiles.Demo.csproj --configuration Release
+      - name: Unit and HTTP tests without external services
+        run: dotnet test tests/UnitTests/UnitTests.csproj -c Release --logger trx --results-directory test-results/unit
+      - name: Build gateway and File Sharing demo
+        run: |
+          dotnet build apps/api-gateway/src/api-gateway.csproj -c Release
+          dotnet build tests/WorkspaceFiles.Demo/WorkspaceFiles.Demo.csproj -c Release
+      - name: Start Compose stack, configure Vault and migrate SQL
+        run: python3 scripts/setup-local.py
+      - name: Integration tests against the running stack
+        run: python3 scripts/ci-integration.py
+      - name: Collect container logs
+        if: always()
+        run: |
+          python3 scripts/collect-ci-logs.py
+      - name: Save test results and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: test-results/
+          retention-days: 7
+      - name: Remove temporary test containers
+        if: always()
+        run: |
+          if [ -f .env ]; then
+            docker compose down -v --remove-orphans
+          fi

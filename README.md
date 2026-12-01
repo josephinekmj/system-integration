@@ -1,7 +1,7 @@
 # System Integration — Josephine
 
 Bizcord Channel Management, uge 43–47, med gateway, fejlhåndtering, Vault,
-arkiveringssaga, GraphQL og Fluentd.
+workspace-sletning uden undo, GraphQL og Fluentd.
 
 Grundlaget er Alfies arbejde på
 [Rulz123/Bizcord-MicroServices](https://github.com/Rulz123/Bizcord-MicroServices),
@@ -9,7 +9,14 @@ commit `64296eac74dead876c9e387c44348288be411f93`.
 Gatewayen er tilpasset fra [patrickstolc/api-gateway](https://github.com/patrickstolc/api-gateway).
 Git-historikken er bevaret i VS Code-pakken. Der er ikke afleveret på Moodle.
 
-## Start
+## Arbejd og test fra browseren
+
+Push til Josephine-Dev starter GitHub Actions, der bygger og tester hele Compose-stakken.
+Du behøver ikke starte VS Code eller Docker lokalt.
+Læs [den korte gennemgang af løsningen og valgene](docs/CI-OG-VALG.md).
+Se [kørsler og testresultater](https://github.com/josephinekmj/system-integration/actions).
+
+## Lokal start (valgfri)
 
 Krav: Docker med Compose, Python 3 og .NET 10 SDK. Fra projektroden:
 
@@ -40,7 +47,7 @@ Alle publicerede porte er bundet til loopback.
 
 - [Krav uge 43–47, demonstration og afgrænsning](docs/ASSIGNMENT-2.md)
 - [Aktuelle verificeringsresultater](docs/VALIDATION.md)
-- [Saga, kompensation, GraphQL og Fluentd](docs/W46-W47.md)
+- [Workspace-sletning uden undo, GraphQL og Fluentd](docs/W46-W47.md)
 - [East/west-sikkerhed og Vault](docs/SecurityW45.md)
 - [Fejlpunkter og reliability](docs/FailurePointsW44.md)
 - [CRUD og datamodel](docs/channel-crud.md)

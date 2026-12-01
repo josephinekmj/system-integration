@@ -2,7 +2,8 @@ using System.ComponentModel.DataAnnotations;
 
 namespace ChannelManagement.Api.Sagas;
 
-public enum ArchiveStatus { WaitingForFiles, Completed, Compensated }
+// Value 2 belonged to the previous classroom compensation model; do not reuse it.
+public enum ArchiveStatus { WaitingForFiles = 0, Completed = 1, NeedsAttention = 3 }
 
 public class WorkspaceArchiveState
 {

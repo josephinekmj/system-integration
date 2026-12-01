@@ -6,7 +6,7 @@ using Shared.Contracts;
 
 namespace ChannelManagement.Api.Sagas;
 
-[ApiController, Route("api/workspace-archives"), Authorize(Roles = "admin")]
+[ApiController, Route("api/workspace-deletions"), Authorize(Roles = "admin")]
 public class WorkspaceArchiveController(WorkspaceArchiveSaga saga, ChannelDbContext db) : ControllerBase
 {
     [HttpPost]
@@ -21,6 +21,14 @@ public class WorkspaceArchiveController(WorkspaceArchiveSaga saga, ChannelDbCont
             return Conflict("Workspace already has an archive saga.");
         var state = await saga.Start(request, ct);
         return AcceptedAtAction(nameof(Get), new { sagaId = state.SagaId }, state);
+    }
+
+    [HttpPost("{sagaId:guid}/retry")]
+    public async Task<IActionResult> Retry(Guid sagaId, CancellationToken ct)
+    {
+        if (!await db.WorkspaceArchiveSagas.AnyAsync(s => s.SagaId == sagaId, ct))
+            return NotFound();
+        return Accepted(await saga.Retry(new RetryWorkspaceDeletion(sagaId), ct));
     }
 
     [HttpGet("{sagaId:guid}")]

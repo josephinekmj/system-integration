@@ -57,7 +57,7 @@ public class GraphQLHttpTests
     {
         await using var factory = new Factory(); using var client = factory.CreateClient();
         client.DefaultRequestHeaders.Authorization = new("Bearer", Token("member"));
-        var response = await client.PostAsJsonAsync("/api/workspace-archives", new { SagaId = Guid.NewGuid(), WorkspaceId = Guid.NewGuid() });
+        var response = await client.PostAsJsonAsync("/api/workspace-deletions", new { SagaId = Guid.NewGuid(), WorkspaceId = Guid.NewGuid() });
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
 }
