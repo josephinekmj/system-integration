@@ -1,0 +1,10 @@
+{
+  "folders": [{"path": "."}],
+  "tasks": {
+    "version": "2.0.0",
+    "tasks": [
+      {"label": "Start lokal stack", "type": "process", "command": "python3", "args": ["scripts/setup-local.py"], "problemMatcher": []},
+      {"label": "Kør tests", "type": "process", "command": "dotnet", "args": ["test", "tests/UnitTests/UnitTests.csproj"], "problemMatcher": "$msCompile", "group": "test"}
+    ]
+  }
+}

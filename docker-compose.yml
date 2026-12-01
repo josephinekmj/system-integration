@@ -1,0 +1,119 @@
+services:
+  channel-management-api:
+    build:
+      context: .
+      dockerfile: apps/channel-management-microservice/src/ChannelManagement.Api/Dockerfile
+    environment:
+      ASPNETCORE_HTTP_PORTS: "8080"
+      Vault__Enabled: "true"
+      VAULT_ADDR: http://vault:8200
+      VAULT_TOKEN: ${VAULT_TOKEN:?Run python3 scripts/setup-local.py first}
+      ConnectionStrings__RabbitMq:  "host=rabbitmq;username=${RABBITMQ_USER};password=${RABBITMQ_PASSWORD}"
+      AuthenticationProviderKey: ${AUTHENTICATION_PROVIDER_KEY}
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4317
+      OTEL_EXPORTER_OTLP_PROTOCOL: grpc
+    ports:
+      - "127.0.0.1:${BIZCORD_API_PORT:-18080}:8080"
+    logging:
+      driver: fluentd
+      options:
+        fluentd-address: "127.0.0.1:24224"
+        fluentd-async: "true"
+        tag: bizcord.channel
+    depends_on:
+      vault:
+        condition: service_started
+      fluentd:
+        condition: service_started
+      jaeger:
+        condition: service_started
+      rabbitmq:
+        condition: service_healthy
+      sqlserver:
+        condition: service_healthy
+
+  vault:
+    image: hashicorp/vault:1.21.0
+    command: server
+    environment:
+      VAULT_ADDR: http://127.0.0.1:8200
+    ports:
+      - "127.0.0.1:8200:8200"
+    volumes:
+      - ./vault/config.hcl:/vault/config/config.hcl:ro
+      - vault-data:/vault/file
+
+  api-gateway:
+    build: ./apps/api-gateway
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      AuthenticationProviderKey: ${AUTHENTICATION_PROVIDER_KEY}
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      - channel-management-api
+
+  fluentd:
+    image: fluent/fluentd:v1.18-1
+    ports:
+      - "127.0.0.1:24224:24224"
+    volumes:
+      - ./fluentd/fluent.conf:/fluentd/etc/fluent.conf:ro
+    logging:
+      driver: json-file
+
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "127.0.0.1:${BIZCORD_PROMETHEUS_PORT:-19090}:9090"
+    depends_on:
+      - channel-management-api
+
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2025-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Developer
+      MSSQL_SA_PASSWORD: ${SQL_PASSWORD:?Run python3 scripts/setup-local.py first}
+    ports:
+      - "127.0.0.1:1433:1433"
+    volumes:
+      - sqlserver-data:/var/opt/mssql
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - 'SQLCMDPASSWORD="$${MSSQL_SA_PASSWORD}" /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -Q "SELECT 1" -b -o /dev/null'
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 30s
+
+  jaeger:
+    image: jaegertracing/all-in-one:1.76.0
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"
+    ports:
+      - "127.0.0.1:${BIZCORD_JAEGER_PORT:-16687}:16686"
+
+  rabbitmq:
+    image: rabbitmq:management
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD}
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    ports:
+      - "127.0.0.1:5672:5672"
+      - "127.0.0.1:15672:15672"
+
+volumes:
+  sqlserver-data:
+  vault-data:
