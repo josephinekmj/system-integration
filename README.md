@@ -45,6 +45,8 @@ Alle publicerede porte er bundet til loopback.
 
 ## Dokumentation og test
 
+- [Sidecar: kode, flow, valg og test](docs/SIDECAR-LOGGING.md)
+
 - [Krav uge 43–47, demonstration og afgrænsning](docs/ASSIGNMENT-2.md)
 - [Aktuelle verificeringsresultater](docs/VALIDATION.md)
 - [Workspace-sletning uden undo, GraphQL og Fluentd](docs/W46-W47.md)

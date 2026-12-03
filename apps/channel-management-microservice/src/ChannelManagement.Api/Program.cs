@@ -19,6 +19,9 @@ using ChannelManagement.Api.Messaging;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// One line per log message, written to the container's stdout.
+builder.Logging.AddSimpleConsole(options => options.SingleLine = true);
+
 // A configured Vault is authoritative: failure stops startup, with no secret fallback.
 if (builder.Configuration.GetValue<bool>("Vault:Enabled"))
 {

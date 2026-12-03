@@ -216,9 +216,10 @@ try:
 
     def fluentd_received():
         result = subprocess.check_output(['docker', 'compose', 'logs', '--no-color', 'fluentd'], text=True)
-        return 'bizcord.channel' in result and ('ChannelManagement' in result or 'archive saga' in result)
+        expected = 'Kanal ' + channel_id + ' oprettet i workspace ' + workspace
+        return 'bizcord.channel' in result and expected in result
     wait_for(fluentd_received, 'Fluentd receives API stdout', 40)
-    passed('Fluentd received API stdout through the Docker logging driver')
+    passed('Fluentd received the exact C# create-channel log with matching channel and workspace IDs')
 finally:
     stop_consumer()
     report = '# Integrationstest\n\n' + '\n'.join('- Bestået: ' + item for item in summary) + '\n'

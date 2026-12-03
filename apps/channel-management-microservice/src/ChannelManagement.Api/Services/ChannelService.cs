@@ -7,10 +7,12 @@ namespace ChannelManagement.Api.Services;
 public class ChannelService
 {
     private readonly ChannelDbContext _context;
+    private readonly ILogger<ChannelService> _logger;
 
-    public ChannelService(ChannelDbContext context)
+    public ChannelService(ChannelDbContext context, ILogger<ChannelService> logger)
     {
         _context = context;
+        _logger = logger;
     }
 
     public async Task<List<Channels>> GetChannelsAsync()
@@ -47,6 +49,8 @@ public class ChannelService
 
         _context.Channels.Add(channel);
         await _context.SaveChangesAsync();
+        _logger.LogInformation("Kanal {ChannelId} oprettet i workspace {WorkspaceId}",
+            channel.id, channel.serverId);
 
         return channel;
     }
@@ -70,6 +74,8 @@ public class ChannelService
         channel.description = request.Description;
 
         await _context.SaveChangesAsync();
+        _logger.LogInformation("Kanal {ChannelId} opdateret i workspace {WorkspaceId}",
+            channel.id, channel.serverId);
 
         return true;
     }
@@ -86,6 +92,8 @@ public class ChannelService
 
         _context.Channels.Remove(channel);
         await _context.SaveChangesAsync();
+        _logger.LogInformation("Kanal {ChannelId} slettet fra workspace {WorkspaceId}",
+            channel.id, channel.serverId);
 
         return true;
     }

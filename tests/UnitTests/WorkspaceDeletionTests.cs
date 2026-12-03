@@ -136,7 +136,7 @@ public class WorkspaceDeletionTests
         await saga.Handle(start, default);
         await Assert.ThrowsAsync<InvalidOperationException>(() => saga.Handle(
             new NotifyUsersSuccess { SagaId = start.SagaId, WorkspaceId = Guid.NewGuid() }, default));
-        await Assert.ThrowsAsync<InvalidOperationException>(() => new ChannelService(db).CreateChannelAsync(
+        await Assert.ThrowsAsync<InvalidOperationException>(() => new ChannelService(db, Microsoft.Extensions.Logging.Abstractions.NullLogger<ChannelService>.Instance).CreateChannelAsync(
             new CreateChannelRequest { ServerId = start.WorkspaceId, Title = "Too late", Type = "Text" }));
     }
 
