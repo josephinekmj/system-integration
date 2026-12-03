@@ -9,7 +9,7 @@
 | 47 | Fluentd og HotChocolate med eksisterende service-lag | W46-W47.md |
 
 Gruppen har valgt workspace-sletning uden undo. En fejl gendanner ikke kanaler:
-sagaen gemmer NeedsAttention, og administrator kan genforsøge. Dette er forward
+sagaen gemmer IsFailed og ErrorMessage, og administrator kan genforsøge. Dette er forward
 recovery. Sletningens begrænsninger og fravalg af kompensation er beskrevet i
 W46-W47.md i overensstemmelse med labbets spørgsmål om hvert trin.
 
@@ -22,7 +22,7 @@ docs/VALIDATION.md angiver seneste faktisk verificerede resultat.
 Lokal start er fortsat mulig med python3 scripts/setup-local.py.
 Teststakken bruger egne genererede credentials; ingen produktionssecrets.
 
-Dette er Channel Managements del og en File Sharing-testmodtager, ikke hele
+Dette er Channel Managements del og testmodtagere for Notification, VOIP og File Sharing, ikke hele
 Bizcords workspace-sletning. Medlemsvarsling, VOIP og beskedhistorik ejes af
 andre services og er ikke implementeret her. Rigtige filer purges ikke af demoen.
 

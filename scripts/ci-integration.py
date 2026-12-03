@@ -158,7 +158,7 @@ try:
 
     start_consumer()
     saga = begin(workspace)
-    wait_for(lambda: deletion_state(saga)['status'] == 1, 'successful deletion')
+    wait_for(lambda: deletion_state(saga)['isCompleted'], 'successful deletion')
     check(request('GET', API + '/api/channels/' + channel_id, token=member)[0] == 404,
           'Deleted channel is still visible')
     check(request('POST', API + '/api/channels',
@@ -172,17 +172,17 @@ try:
                                     {'serverId': failed_workspace, 'title': 'Failure case', 'type': 'Text'}, member)
     check(status == 201, 'Cannot seed failure scenario')
     failed_saga = begin(failed_workspace)
-    wait_for(lambda: deletion_state(failed_saga)['status'] == 3, 'deletion failure status')
+    wait_for(lambda: deletion_state(failed_saga)['isFailed'], 'deletion failure status')
     check(request('GET', API + '/api/channels/' + failed_channel['id'], token=member)[0] == 404,
           'Failure must not restore channels')
     stop_consumer()
     compose('restart', 'channel-management-api')
     wait_for(lambda: request('GET', API + '/health')[0] == 200, 'API restart')
-    check(deletion_state(failed_saga)['status'] == 3, 'Failure state was not persisted')
+    check(deletion_state(failed_saga)['isFailed'], 'Failure state was not persisted')
     start_consumer()
     check(request('POST', API + '/api/workspace-deletions/' + failed_saga + '/retry', {}, admin)[0] == 202,
           'Admin retry failed')
-    wait_for(lambda: deletion_state(failed_saga)['status'] == 1, 'forward recovery')
+    wait_for(lambda: deletion_state(failed_saga)['isCompleted'], 'forward recovery')
     check(request('GET', API + '/api/channels/' + failed_channel['id'], token=member)[0] == 404,
           'Retry must not restore channels')
     passed('Saga failure persists across API restart; explicit retry completes without undo')
@@ -206,7 +206,8 @@ try:
     keys = json.loads((local / 'vault-init.json').read_text())
     for key in keys['keys'][:2]:
         check(vault('PUT', 'sys/unseal', '', {'key': key})[0] == 200, 'Vault unseal failed')
-    check(vault('GET', 'secret/data/channelmanagement', app_token) == (200, original_secret),
+    status, restored_secret = vault('GET', 'secret/data/channelmanagement', app_token)
+    check(status == 200 and restored_secret['data']['data'] == original_secret['data']['data'],
           'Vault secret did not persist')
     compose('up', '-d', '--no-deps', 'channel-management-api')
     wait_for(lambda: request('GET', API + '/health')[0] == 200, 'API recovery after unseal')

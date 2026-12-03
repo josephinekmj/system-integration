@@ -20,7 +20,7 @@ Kontrollér først git status, gren og origin. Bevar eksisterende kode og histor
 Kør dotnet test tests/UnitTests/UnitTests.csproj og byg gateway og WorkspaceFiles.Demo.
 Kør python3 scripts/setup-local.py. Verificér derefter gatewayens routing og JWT,
 Vaults scoped adgang og sealed/unsealed persistens, GraphQL med og uden token,
-samt sagaens succes og kompensation via den virkelige RabbitMQ-forbindelse.
+samt hele sagaens succes og fejl/genforsøg uden undo via RabbitMQ.
 Følg demoen i docs/W46-W47.md; brug separate workspaces og kun én demo-consumer.
 Kontrollér at Fluentd modtager API-logs. Ret eventuelle fejl enkelt og genkør berørte checks.
 Log eller commit aldrig .env, .local, tokens, passwords eller unseal keys.

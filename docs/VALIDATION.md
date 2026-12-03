@@ -1,14 +1,21 @@
-# Verificeringsstatus
+# Verificeringsstatus — 3. december 2026
 
-Den tidligere commit a67560e havde en grøn GitHub Actions-kørsel med de
-oprindelige 22 isolerede tests og builds. Den kørsel omfattede ikke Docker-
-integrationstest og beviser ikke ændringerne i sletteforløbet.
+Den nye saga følger labbets Option A med Handle-metoder, almindelige beskedklasser,
+bool-felter og ISagaStateRepository. Den erstatter det tidligere to-trins forløb.
 
-Det nye workflow kører både de opdaterede tests og den rigtige Compose-stack.
-Resultatet skal aflæses på den konkrete commit i GitHub Actions; se CI-OG-VALG.md.
+Lokalt er alle 25 tests bestået. De dækker blandt andet kommandoernes rækkefølge,
+fejl i hvert trin, genforsøg uden undo, duplikerede/forsinkede beskeder, 60-sekunders
+varslet, workspace-validering og SQLite-persistens efter databasegenåbning.
+Demo-projektet bygger. Der er seks eksisterende CS8618-warnings i kanalmodellen.
+EF-migrationen tilføjer kun WorkspaceDeletionSagas; gamle tabeller slettes ikke.
 
-Kontrollerne omfatter JWT, gateway, SQL CRUD, GraphQL, saga med RabbitMQ,
-fejl uden undo, tilstand efter API-genstart, fremadrettet genforsøg, Vaults
-policy/sealed/unseal samt Fluentd-logopsamling. File Sharing er en protokol-demo.
+Den tidligere GitHub-kørsel bestod 23 isolerede tests, 14 SQL CRUD-tests, sagaens
+første version samt Vault-opstart. Den fejlede på en for streng sammenligning af
+Vault-responsens metadata efter genstart. Testen sammenligner nu selve secret-data,
+fordi request-id ændres ved hver forespørgsel.
+
+Den nye commits samlede Docker-resultat skal aflæses i GitHub Actions. En ny grøn
+kørsel kræves som dokumentation for det ændrede fem-trins forløb. Testmodtagerne
+for Notification, VOIP og Files er demoer; rigtige opkald og filer er ikke omfattet.
 
 Der er ikke afleveret på Moodle.

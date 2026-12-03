@@ -1,3 +1,4 @@
+// Legacy model retained only to preserve the existing table and migrations.
 using System.ComponentModel.DataAnnotations;
 
 namespace ChannelManagement.Api.Sagas;

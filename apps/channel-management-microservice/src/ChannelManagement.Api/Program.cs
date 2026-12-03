@@ -59,8 +59,10 @@ builder.Services.AddDbContext<ChannelDbContext>(options =>
 });
 
 builder.Services.AddScoped<ChannelService>();
-builder.Services.AddScoped<WorkspaceArchiveSaga>();
-builder.Services.AddHostedService<WorkspaceArchiveWorker>();
+builder.Services.AddScoped<ISagaStateRepository, WorkspaceDeletionStateRepository>();
+builder.Services.AddScoped<WorkspaceDeletionSagaOrchestrator>();
+builder.Services.AddScoped<ArchiveChannelsHandler>();
+builder.Services.AddHostedService<WorkspaceDeletionWorker>();
 builder.Services.AddGraphQLServer().AddQueryType<ChannelQuery>();
 
 //Authentication (JWT, same validation as the API gateway)_______________________________

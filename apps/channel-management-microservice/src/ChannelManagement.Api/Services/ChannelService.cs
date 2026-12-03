@@ -29,7 +29,8 @@ public class ChannelService
 
     public async Task<Channels> CreateChannelAsync(CreateChannelRequest request)
     {
-        if (await _context.WorkspaceArchiveSagas.AnyAsync(s => s.WorkspaceId == request.ServerId))
+        if (await _context.WorkspaceDeletionSagas.AnyAsync(s => s.WorkspaceId == request.ServerId)
+            || await _context.WorkspaceArchiveSagas.AnyAsync(s => s.WorkspaceId == request.ServerId))
             throw new InvalidOperationException("Workspace deletion has already been accepted.");
         var channel = new Channels
         {

@@ -104,6 +104,63 @@ namespace ChannelManagement.Api.Migrations
 
                     b.ToTable("WorkspaceArchiveSagas");
                 });
+
+            modelBuilder.Entity("ChannelManagement.Api.Sagas.WorkspaceDeletionState", b =>
+                {
+                    b.Property<Guid>("SagaId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("CallsTerminated")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("ChannelsArchived")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("DeleteAfter")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ErrorMessage")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("FailureNotificationSent")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("FilesDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsCompleted")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsFailed")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("LastDispatchedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("RequestedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("UsersNotified")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("WorkspaceId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("SagaId");
+
+                    b.HasIndex("WorkspaceId")
+                        .IsUnique();
+
+                    b.ToTable("WorkspaceDeletionSagas");
+                });
 #pragma warning restore 612, 618
         }
     }

@@ -5,6 +5,7 @@ services:
       dockerfile: apps/channel-management-microservice/src/ChannelManagement.Api/Dockerfile
     environment:
       ASPNETCORE_HTTP_PORTS: "8080"
+      Deletion__WarningSeconds: ${WORKSPACE_WARNING_SECONDS:-60}
       Vault__Enabled: "true"
       VAULT_ADDR: http://vault:8200
       VAULT_TOKEN: ${VAULT_TOKEN:?Run python3 scripts/setup-local.py first}
