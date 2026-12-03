@@ -1,7 +1,7 @@
 # Verificering — 3. december 2026
 
-**Grøn GitHub Actions-kørsel:** [47074993358](https://github.com/josephinekmj/system-integration/actions/runs/47074993358)
-for kodecommit `03751cb8c1fdf1bb259fcc0e1c64b2b8c6e6c32a`.
+**Grøn GitHub Actions-kørsel:** [47111968664](https://github.com/josephinekmj/system-integration/actions/runs/47111968664)
+for kodecommit `0b5c6e17e46e802ed6bf3f0f785c8a5ebe53a501`.
 
 | Kontrol | Resultat |
 |---|---|
@@ -17,7 +17,7 @@ for kodecommit `03751cb8c1fdf1bb259fcc0e1c64b2b8c6e6c32a`.
 | Genforsøg | Fortsætter fra manglende trin og afslutter uden undo |
 | Vault | Begrænset læseadgang, forbudt skrivning/anden sti, ugyldig token afvist |
 | Vault-genstart | API-opstart fejler mens Vault er sealed; secret består efter unseal |
-| Fluentd | API-logs modtaget |
+| Fluentd | Den præcise C#-oprettelseslog modtaget med matchende kanal- og workspace-ID |
 | Testresultater og containerlogs | Gemt som test-results i GitHub i 7 dage |
 
 Standardvarslet er 60 sekunder. En isoleret test kontrollerer deadline og forhindrer

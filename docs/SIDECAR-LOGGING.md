@@ -68,3 +68,9 @@ docker compose logs -f fluentd
 Opret en kanal med et gyldigt JWT. Oprettelsesbeskeden skal nu vises hos Fluentd.
 Logs er til fejlsøgning og demonstration; de er ikke en database eller en garanti
 for revisionssikker lagring.
+
+## Bekræftet resultat
+
+GitHub-kørsel [47111968664](https://github.com/josephinekmj/system-integration/actions/runs/47111968664)
+for commit 0b5c6e1 er grøn: 25 isolerede tests, 14 SQL/API-tests
+og den præcise Fluentd-logkontrol består. Testresultater og logs er gemt i kørslens artifacts.
